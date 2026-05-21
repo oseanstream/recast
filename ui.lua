@@ -262,8 +262,8 @@ end
 
 function ui.filter_add(name)
     local key = name:lower()
-    for _, v in ipairs(settings.filter) do
-        if v:lower() == key then return false end
+    for _, v in pairs(settings.filter) do
+        if type(v) == 'string' and v:lower() == key then return false end
     end
     table.insert(settings.filter, name)
     config.save(settings)
@@ -273,7 +273,7 @@ end
 function ui.filter_remove(name)
     local key = name:lower()
     for i, v in ipairs(settings.filter) do
-        if v:lower() == key then
+        if type(v) == 'string' and v:lower() == key then
             table.remove(settings.filter, i)
             config.save(settings)
             return true

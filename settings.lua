@@ -38,8 +38,31 @@ local settings = config.load(defaults)
 -- TYPE SAFETY / NORMALISATION
 ------------------------------------------------------------
 
-if type(settings.filter)         ~= 'table'  then settings.filter         = {} end
-if type(settings.priority)       ~= 'table'  then settings.priority       = {} end
+-- Re-index filter/priority into sequential integer-keyed arrays.
+-- config.lua loads <1>, <2>... XML tags as string keys ("1","2"), but
+-- table.insert() uses integer keys, causing a mixed-key table that crashes
+-- set.sort() in nest_xml() with "attempt to compare string with number".
+local function reindex_array(t)
+    if type(t) ~= 'table' then return {} end
+    local keys = {}
+    for k in pairs(t) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b)
+        local na, nb = tonumber(a), tonumber(b)
+        if na and nb then return na < nb end
+        return tostring(a) < tostring(b)
+    end)
+    local out = {}
+    for _, k in ipairs(keys) do
+        local v = t[k]
+        if type(v) == 'string' then out[#out + 1] = v end
+    end
+    return out
+end
+
+if type(settings.filter)   ~= 'table' then settings.filter   = {}
+else settings.filter   = reindex_array(settings.filter)   end
+if type(settings.priority) ~= 'table' then settings.priority = {}
+else settings.priority = reindex_array(settings.priority) end
 if type(settings.manual_columns) ~= 'table'  then settings.manual_columns = {} end
 if settings.mode ~= 'auto' and settings.mode ~= 'manual' then settings.mode = 'auto' end
 
